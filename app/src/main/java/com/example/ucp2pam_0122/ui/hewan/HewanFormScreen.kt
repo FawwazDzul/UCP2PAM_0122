@@ -375,7 +375,7 @@ fun HewanFormScreen(
                         isLoading = uiState.isSubmitting,
                         onClick = {
                             focusManager.clearFocus()
-                            if (isEditMode && hewanId != null) {
+                            if (hewanId != null) {
                                 onSubmitUpdate(hewanId, nama, jenis, harga, tanggalLahir, status)
                             } else {
                                 onSubmitCreate(nama, jenis, harga, tanggalLahir, status)
