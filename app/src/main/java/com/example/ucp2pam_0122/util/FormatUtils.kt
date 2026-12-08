@@ -10,7 +10,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 
 object FormatUtils {
-    private val indonesiaLocale = Locale("id", "ID")
+    private val indonesiaLocale = Locale.forLanguageTag("id-ID")
     private val rupiahFormatter = NumberFormat.getCurrencyInstance(indonesiaLocale).apply {
         maximumFractionDigits = 0
     }
