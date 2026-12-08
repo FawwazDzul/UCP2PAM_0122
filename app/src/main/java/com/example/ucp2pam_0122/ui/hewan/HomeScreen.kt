@@ -45,6 +45,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -179,16 +180,21 @@ fun HomeScreen(
                 )
             }
 
-            LazyColumn(
-                contentPadding = PaddingValues(
-                    start = 16.dp,
-                    end = 16.dp,
-                    top = 14.dp,
-                    bottom = 96.dp
-                ),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+            PullToRefreshBox(
+                isRefreshing = uiState.isLoadingList,
+                onRefresh = onRefresh,
                 modifier = Modifier.fillMaxSize()
             ) {
+                LazyColumn(
+                    contentPadding = PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = 14.dp,
+                        bottom = 96.dp
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxSize()
+                ) {
                 item(key = "summary") {
                     SummaryStatsRow(
                         total = uiState.totalCount,
@@ -275,24 +281,31 @@ fun HomeScreen(
                     item(key = "empty_state") {
                         val isFiltering = uiState.searchQuery.isNotBlank() ||
                             uiState.selectedStatusFilter != null
+                        val hasNetworkError = uiState.errorMessage != null
                         EmptyStateView(
-                            title = if (isFiltering) {
-                                "Ternak Tidak Ditemukan"
-                            } else {
-                                "Belum Ada Data Katalog"
+                            title = when {
+                                hasNetworkError -> "Gagal Memuat Data"
+                                isFiltering -> "Ternak Tidak Ditemukan"
+                                else -> "Belum Ada Data Katalog"
                             },
-                            subtitle = if (isFiltering) {
-                                "Coba ubah kata kunci pencarian atau filter status."
-                            } else {
-                                "Tambahkan hewan ternak pertama Anda ke dalam katalog TernakKU."
+                            subtitle = when {
+                                hasNetworkError -> "Pastikan MySQL XAMPP dan server backend berjalan, lalu coba lagi."
+                                isFiltering -> "Coba ubah kata kunci pencarian atau filter status."
+                                else -> "Tambahkan hewan ternak pertama Anda ke dalam katalog TernakKU."
                             },
-                            actionLabel = if (isFiltering) "Reset Filter" else "Tambah Hewan",
+                            actionLabel = when {
+                                hasNetworkError -> "Coba Lagi"
+                                isFiltering -> "Reset Filter"
+                                else -> "Tambah Hewan"
+                            },
                             onAction = {
-                                if (isFiltering) {
-                                    onSearchQueryChange("")
-                                    onStatusFilterChange(null)
-                                } else {
-                                    onAddClick()
+                                when {
+                                    hasNetworkError -> onRefresh()
+                                    isFiltering -> {
+                                        onSearchQueryChange("")
+                                        onStatusFilterChange(null)
+                                    }
+                                    else -> onAddClick()
                                 }
                             }
                         )
@@ -308,6 +321,7 @@ fun HomeScreen(
                         )
                     }
                 }
+            }
             }
         }
     }
